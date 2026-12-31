@@ -1,0 +1,32 @@
+# ── 密钥 / 本地配置（绝不提交）─────────────────────────────
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+
+# ── Python ──────────────────────────────────────────────────
+.venv/
+__pycache__/
+*.py[cod]
+*.egg-info/
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
+
+# ── 运行期数据 / 日志／本机环境 ─────────────────────────────
+data/
+logs/
+*.db
+*.sqlite
+*.sqlite3
+*.log
+*.pid
+
+# ── 本地备份 / 临时文件 ─────────────────────────────────────
+*.bak
+*.tmp
+*.swp
+.DS_Store
+Thumbs.db
+node_modules/

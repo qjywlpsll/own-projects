@@ -1,0 +1,620 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>猎户座 ORION · AI 原生招聘系统</title>
+<style>
+* { margin:0; padding:0; box-sizing:border-box; }
+:root {
+  --bg:#0a0a0f; --bg2:#12121a; --bg3:#1a1a28; --bg4:#252535;
+  --text:#e8e6e3; --text2:#9a98a5; --accent:#ff6b35; --accent2:#ff8f5e;
+  --success:#4ade80; --warn:#fbbf24; --danger:#f87171; --info:#60a5fa;
+  --radius:8px; --shadow:0 2px 8px rgba(0,0,0,0.4);
+}
+body { font-family: -apple-system, "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif; background:var(--bg); color:var(--text); line-height:1.6; }
+a { color:var(--accent); text-decoration:none; }
+a:hover { color:var(--accent2); }
+.btn { display:inline-block; padding:8px 20px; border-radius:var(--radius); border:none; cursor:pointer; font-size:14px; font-weight:600; transition:all .2s; }
+.btn-primary { background:var(--accent); color:#fff; }
+.btn-primary:hover { background:var(--accent2); transform:translateY(-1px); }
+.btn-secondary { background:var(--bg3); color:var(--text); border:1px solid var(--bg4); }
+.btn-secondary:hover { background:var(--bg4); }
+.btn-sm { padding:4px 12px; font-size:12px; }
+input, select, textarea { background:var(--bg2); border:1px solid var(--bg4); color:var(--text); padding:8px 12px; border-radius:var(--radius); font-size:14px; width:100%; outline:none; }
+input:focus, textarea:focus, select:focus { border-color:var(--accent); }
+table { width:100%; border-collapse:collapse; }
+th { text-align:left; padding:10px 12px; border-bottom:2px solid var(--bg4); color:var(--text2); font-size:12px; text-transform:uppercase; letter-spacing:.5px; }
+td { padding:10px 12px; border-bottom:1px solid var(--bg3); font-size:14px; }
+tr:hover td { background:var(--bg2); }
+.badge { display:inline-block; padding:2px 8px; border-radius:12px; font-size:11px; font-weight:600; }
+.badge-screening { background:#3b3520; color:#fbbf24; }
+.badge-recommended { background:#1e3a5f; color:#60a5fa; }
+.badge-interview { background:#1e3a2e; color:#4ade80; }
+.badge-offer { background:#3b1e3a; color:#c084fc; }
+.badge-onboarding { background:#1e3a3a; color:#2dd4bf; }
+.badge-warranty { background:#3a2e1e; color:#fb923c; }
+.badge-completed { background:#1e3a1e; color:#22c55e; }
+.badge-failed { background:#3a1e1e; color:#ef4444; }
+#app { display:flex; min-height:100vh; }
+#sidebar { width:220px; background:var(--bg2); border-right:1px solid var(--bg3); padding:20px 0; flex-shrink:0; position:fixed; top:0; bottom:0; overflow-y:auto; }
+#sidebar .logo { padding:0 20px 20px; border-bottom:1px solid var(--bg3); margin-bottom:16px; }
+#sidebar .logo h1 { font-size:18px; color:var(--accent); }
+#sidebar .logo small { font-size:11px; color:var(--text2); }
+#sidebar nav a { display:block; padding:10px 20px; color:var(--text2); font-size:14px; transition:all .15s; border-left:3px solid transparent; }
+#sidebar nav a:hover, #sidebar nav a.active { color:var(--text); background:var(--bg3); border-left-color:var(--accent); }
+#main { margin-left:220px; flex:1; padding:24px; min-width:0; }
+.page-header { display:flex; justify-content:space-between; align-items:center; margin-bottom:24px; }
+.page-header h2 { font-size:22px; }
+.stats-grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(200px,1fr)); gap:16px; margin-bottom:24px; }
+.stat-card { background:var(--bg2); border:1px solid var(--bg3); border-radius:var(--radius); padding:20px; }
+.stat-card .label { font-size:12px; color:var(--text2); margin-bottom:4px; }
+.stat-card .value { font-size:28px; font-weight:700; color:var(--text); }
+.stat-card .value.accent { color:var(--accent); }
+.stat-card .value.success { color:var(--success); }
+.modal-overlay { position:fixed; top:0;left:0;right:0;bottom:0; background:rgba(0,0,0,0.7); z-index:100; display:flex; align-items:center; justify-content:center; }
+.modal { background:var(--bg2); border:1px solid var(--bg4); border-radius:var(--radius); padding:24px; width:90%; max-width:600px; max-height:85vh; overflow-y:auto; box-shadow:var(--shadow); }
+.modal h3 { margin-bottom:16px; font-size:18px; }
+.form-group { margin-bottom:16px; }
+.form-group label { display:block; font-size:13px; color:var(--text2); margin-bottom:4px; }
+.form-row { display:grid; grid-template-columns:1fr 1fr; gap:12px; }
+.alert { padding:12px 16px; border-radius:var(--radius); margin-bottom:16px; font-size:14px; }
+.alert-error { background:#3a1e1e; border:1px solid #5c2e2e; color:#fca5a5; }
+.alert-success { background:#1e3a1e; border:1px solid #2e5c2e; color:#86efac; }
+#login-page { display:flex; align-items:center; justify-content:center; min-height:100vh; background:var(--bg); }
+.login-box { background:var(--bg2); border:1px solid var(--bg3); border-radius:var(--radius); padding:40px; width:380px; text-align:center; }
+.login-box h1 { color:var(--accent); font-size:24px; margin-bottom:4px; }
+.login-box .sub { color:var(--text2); font-size:13px; margin-bottom:24px; }
+.pipeline { display:flex; gap:4px; margin-bottom:24px; flex-wrap:wrap; }
+.pipeline .stage { padding:6px 12px; border-radius:var(--radius); font-size:12px; background:var(--bg3); color:var(--text2); cursor:pointer; transition:all .2s; }
+.pipeline .stage.active { background:var(--accent); color:#fff; font-weight:600; }
+.pipeline .stage.done { background:var(--bg4); color:var(--success); }
+.pipeline .stage:hover { transform:translateY(-1px); }
+.empty-state { text-align:center; padding:60px 20px; color:var(--text2); }
+.empty-state .icon { font-size:48px; margin-bottom:12px; }
+.search-box { display:flex; gap:8px; margin-bottom:16px; }
+.search-box input { flex:1; }
+.hidden { display:none !important; }
+.user-info { padding:12px 20px; border-top:1px solid var(--bg3); margin-top:auto; font-size:12px; color:var(--text2); }
+.user-info .name { color:var(--text); font-weight:600; }
+@media (max-width:768px) {
+  #sidebar { display:none; }
+  #main { margin-left:0; }
+}
+</style>
+</head>
+<body>
+
+<div id="login-page">
+  <div class="login-box">
+    <h1>猎户座 ORION</h1>
+    <p class="sub">AI 原生招聘系统 · 招聘全流程，在一处推进</p>
+    <div id="login-error" class="alert alert-error hidden"></div>
+    <form id="login-form">
+      <div class="form-group"><input type="text" id="username" placeholder="账号" required></div>
+      <div class="form-group"><input type="password" id="password" placeholder="密码" required></div>
+      <button type="submit" class="btn btn-primary" style="width:100%">登 录</button>
+    </form>
+  </div>
+</div>
+
+<div id="app" class="hidden">
+  <aside id="sidebar">
+    <div class="logo">
+      <h1>猎户座</h1>
+      <small>ORION · AI 原生招聘系统</small>
+    </div>
+    <nav>
+      <a href="#/dashboard" data-route="dashboard">仪表盘</a>
+      <a href="#/clients" data-route="clients">客户管理</a>
+      <a href="#/jobs" data-route="jobs">岗位管理</a>
+      <a href="#/candidates" data-route="candidates">候选人</a>
+      <a href="#/search" data-route="search">智能搜索</a>
+      <a href="#/applications" data-route="applications">推荐流程</a>
+      <a href="#/todos" data-route="todos">一周待办</a>
+      <a href="#/memory" data-route="memory">记忆系统</a>
+      <a href="#/admin" data-route="admin">系统管理</a>
+    </nav>
+    <div class="user-info">
+      <div class="name" id="user-name"></div>
+      <div id="user-role"></div>
+      <a href="#" onclick="logout()" style="font-size:12px">退出</a>
+    </div>
+  </aside>
+  <main id="main"></main>
+</div>
+
+<script>
+const API = '';
+let token = localStorage.getItem('orion_token');
+let currentUser = null;
+
+async function api(path, opts = {}) {
+  const headers = { 'Content-Type': 'application/json' };
+  if (token) headers['Authorization'] = 'Bearer ' + token;
+  const res = await fetch(API + path, { ...opts, headers });
+  if (res.status === 401) { logout(); throw new Error('未登录'); }
+  if (!res.ok) {
+    const err = await res.json().catch(() => ({}));
+    throw new Error(err.detail || res.statusText);
+  }
+  return res.json();
+}
+
+// --- Auth ---
+document.getElementById('login-form').onsubmit = async (e) => {
+  e.preventDefault();
+  const errEl = document.getElementById('login-error');
+  errEl.classList.add('hidden');
+  try {
+    const data = await api('/api/auth/login', {
+      method: 'POST',
+      body: JSON.stringify({
+        username: document.getElementById('username').value,
+        password: document.getElementById('password').value,
+      }),
+    });
+    token = data.access_token;
+    localStorage.setItem('orion_token', token);
+    currentUser = data.user;
+    showApp();
+  } catch (err) {
+    errEl.textContent = err.message;
+    errEl.classList.remove('hidden');
+  }
+};
+
+function logout() {
+  token = null;
+  currentUser = null;
+  localStorage.removeItem('orion_token');
+  document.getElementById('app').classList.add('hidden');
+  document.getElementById('login-page').classList.remove('hidden');
+}
+
+async function showApp() {
+  document.getElementById('login-page').classList.add('hidden');
+  document.getElementById('app').classList.remove('hidden');
+  if (!currentUser) {
+    try { currentUser = await api('/api/auth/me'); } catch { logout(); return; }
+  }
+  document.getElementById('user-name').textContent = currentUser.display_name || currentUser.username;
+  document.getElementById('user-role').textContent = currentUser.is_superuser ? '管理员' : '顾问';
+  navigate(location.hash || '#/dashboard');
+}
+
+// --- Router ---
+window.onhashchange = () => navigate(location.hash);
+
+function navigate(hash) {
+  const route = (hash || '#/dashboard').replace('#/', '');
+  document.querySelectorAll('#sidebar nav a').forEach(a =>
+    a.classList.toggle('active', a.dataset.route === route.split('/')[0])
+  );
+  const pages = {
+    dashboard: renderDashboard, clients: renderClients, jobs: renderJobs,
+    candidates: renderCandidates, search: renderSearch,
+    applications: renderApplications, todos: renderTodos,
+    memory: renderMemory, admin: renderAdmin,
+  };
+  const fn = pages[route.split('/')[0]] || renderDashboard;
+  fn(route);
+}
+
+// --- Dashboard ---
+async function renderDashboard() {
+  const main = document.getElementById('main');
+  main.innerHTML = '<h2>仪表盘</h2><p style="color:var(--text2)">加载中…</p>';
+  try {
+    const [health, stats] = await Promise.all([
+      api('/api/health').catch(() => ({ ok: false })),
+      api('/api/admin/stats').catch(() => null),
+    ]);
+    let html = '<div class="page-header"><h2>仪表盘</h2></div>';
+    html += '<div class="stats-grid">';
+    if (stats) {
+      const cards = [
+        { label: '客户', value: stats.clients || 0, cls: '' },
+        { label: '岗位', value: stats.jobs || 0, cls: '' },
+        { label: '候选人', value: stats.candidates || 0, cls: 'accent' },
+        { label: '活跃单子', value: stats.active_applications || 0, cls: 'success' },
+      ];
+      for (const c of cards) {
+        html += '<div class="stat-card"><div class="label">' + c.label + '</div><div class="value ' + c.cls + '">' + c.value + '</div></div>';
+      }
+    } else {
+      html += '<div class="stat-card"><div class="label">系统</div><div class="value">在线</div></div>';
+    }
+    html += '</div>';
+    html += '<div class="stat-card" style="margin-bottom:16px"><div class="label">Milvus</div><div class="value ' + (health.milvus ? 'success' : 'danger') + '">' + (health.milvus ? '已连接' : '未连接') + '</div></div>';
+    main.innerHTML = html;
+  } catch (e) { main.innerHTML = '<div class="alert alert-error">' + e.message + '</div>'; }
+}
+
+// --- Clients ---
+async function renderClients() {
+  const main = document.getElementById('main');
+  main.innerHTML = '<h2>客户管理</h2><p style="color:var(--text2)">加载中…</p>';
+  try {
+    const data = await api('/api/clients?page=1&page_size=50');
+    const items = data.items || data || [];
+    let html = '<div class="page-header"><h2>客户管理</h2><button class="btn btn-primary" onclick="showClientForm()">+ 新建客户</button></div>';
+    if (items.length === 0) {
+      html += '<div class="empty-state"><div class="icon">&#128188;</div><p>暂无客户，点击右上角创建</p></div>';
+    } else {
+      html += '<table><thead><tr><th>名称</th><th>行业</th><th>规模</th><th>状态</th><th>操作</th></tr></thead><tbody>';
+      for (const c of items) {
+        html += '<tr><td>' + (c.name || '') + '</td><td>' + (c.industry || '-') + '</td><td>' + (c.size || '-') + '</td><td>' + (c.status || 'active') + '</td>';
+        html += '<td><button class="btn btn-secondary btn-sm" onclick="showClientForm(' + c.id + ')">编辑</button></td></tr>';
+      }
+      html += '</tbody></table>';
+    }
+    main.innerHTML = html;
+  } catch (e) { main.innerHTML = '<div class="alert alert-error">' + e.message + '</div>'; }
+}
+
+async function showClientForm(id) {
+  let c = { name: '', industry: '', size: '', website: '', address: '', notes: '' };
+  if (id) { try { c = await api('/api/clients/' + id); } catch {} }
+  const overlay = document.createElement('div');
+  overlay.className = 'modal-overlay';
+  overlay.innerHTML = '<div class="modal"><h3>' + (id ? '编辑' : '新建') + '客户</h3>'
+    + '<div class="form-group"><label>客户名称 *</label><input id="cf-name" value="' + (c.name||'') + '"></div>'
+    + '<div class="form-row"><div class="form-group"><label>行业</label><input id="cf-industry" value="' + (c.industry||'') + '"></div>'
+    + '<div class="form-group"><label>规模</label><input id="cf-size" value="' + (c.size||'') + '"></div></div>'
+    + '<div class="form-group"><label>官网</label><input id="cf-website" value="' + (c.website||'') + '"></div>'
+    + '<div class="form-group"><label>地址</label><input id="cf-address" value="' + (c.address||'') + '"></div>'
+    + '<div class="form-group"><label>备注</label><textarea id="cf-notes" rows="3">' + (c.notes||'') + '</textarea></div>'
+    + '<div style="text-align:right"><button class="btn btn-secondary" onclick="this.closest(\'.modal-overlay\').remove()">取消</button> '
+    + '<button class="btn btn-primary" onclick="saveClient(' + (id||'null') + ')">保存</button></div></div>';
+  document.body.appendChild(overlay);
+}
+
+async function saveClient(id) {
+  const body = {
+    name: document.getElementById('cf-name').value,
+    industry: document.getElementById('cf-industry').value,
+    size: document.getElementById('cf-size').value,
+    website: document.getElementById('cf-website').value,
+    address: document.getElementById('cf-address').value,
+    notes: document.getElementById('cf-notes').value,
+  };
+  try {
+    if (id) await api('/api/clients/' + id, { method: 'PUT', body: JSON.stringify(body) });
+    else await api('/api/clients', { method: 'POST', body: JSON.stringify(body) });
+    document.querySelector('.modal-overlay')?.remove();
+    renderClients();
+  } catch (e) { alert(e.message); }
+}
+
+// --- Jobs ---
+async function renderJobs() {
+  const main = document.getElementById('main');
+  main.innerHTML = '<h2>岗位管理</h2><p style="color:var(--text2)">加载中…</p>';
+  try {
+    const data = await api('/api/jobs?page=1&page_size=50');
+    const items = data.items || data || [];
+    let html = '<div class="page-header"><h2>岗位管理</h2><button class="btn btn-primary" onclick="showJobForm()">+ 新建岗位</button></div>';
+    if (items.length === 0) {
+      html += '<div class="empty-state"><div class="icon">&#128188;</div><p>暂无岗位</p></div>';
+    } else {
+      html += '<table><thead><tr><th>岗位名</th><th>客户</th><th>城市</th><th>薪资</th><th>状态</th><th>操作</th></tr></thead><tbody>';
+      for (const j of items) {
+        html += '<tr><td>' + (j.title||'') + '</td><td>' + (j.client_name || j.client_id || '-') + '</td><td>' + (j.city||'-') + '</td>';
+        html += '<td>' + (j.salary_range || '-') + '</td><td>' + (j.status||'open') + '</td>';
+        html += '<td><button class="btn btn-secondary btn-sm" onclick="showJobForm(' + j.id + ')">编辑</button></td></tr>';
+      }
+      html += '</tbody></table>';
+    }
+    main.innerHTML = html;
+  } catch (e) { main.innerHTML = '<div class="alert alert-error">' + e.message + '</div>'; }
+}
+
+async function showJobForm(id) {
+  let j = { title: '', client_id: '', city: '', salary_min: '', salary_max: '', headcount: 1, jd_text: '', status: 'open' };
+  if (id) { try { j = await api('/api/jobs/' + id); } catch {} }
+  const overlay = document.createElement('div');
+  overlay.className = 'modal-overlay';
+  overlay.innerHTML = '<div class="modal"><h3>' + (id ? '编辑' : '新建') + '岗位</h3>'
+    + '<div class="form-group"><label>岗位名称 *</label><input id="jf-title" value="' + (j.title||'') + '"></div>'
+    + '<div class="form-row"><div class="form-group"><label>客户ID</label><input id="jf-client" type="number" value="' + (j.client_id||'') + '"></div>'
+    + '<div class="form-group"><label>城市</label><input id="jf-city" value="' + (j.city||'') + '"></div></div>'
+    + '<div class="form-row"><div class="form-group"><label>薪资下限</label><input id="jf-smin" type="number" value="' + (j.salary_min||'') + '"></div>'
+    + '<div class="form-group"><label>薪资上限</label><input id="jf-smax" type="number" value="' + (j.salary_max||'') + '"></div></div>'
+    + '<div class="form-group"><label>招聘人数</label><input id="jf-headcount" type="number" value="' + (j.headcount||1) + '"></div>'
+    + '<div class="form-group"><label>JD全文</label><textarea id="jf-jd" rows="6">' + (j.jd_text||'') + '</textarea></div>'
+    + '<div style="text-align:right"><button class="btn btn-secondary" onclick="this.closest(\'.modal-overlay\').remove()">取消</button> '
+    + '<button class="btn btn-primary" onclick="saveJob(' + (id||'null') + ')">保存</button></div></div>';
+  document.body.appendChild(overlay);
+}
+
+async function saveJob(id) {
+  const body = {
+    title: document.getElementById('jf-title').value,
+    client_id: parseInt(document.getElementById('jf-client').value) || null,
+    city: document.getElementById('jf-city').value,
+    salary_min: parseInt(document.getElementById('jf-smin').value) || null,
+    salary_max: parseInt(document.getElementById('jf-smax').value) || null,
+    headcount: parseInt(document.getElementById('jf-headcount').value) || 1,
+    jd_text: document.getElementById('jf-jd').value,
+  };
+  try {
+    if (id) await api('/api/jobs/' + id, { method: 'PUT', body: JSON.stringify(body) });
+    else await api('/api/jobs', { method: 'POST', body: JSON.stringify(body) });
+    document.querySelector('.modal-overlay')?.remove();
+    renderJobs();
+  } catch (e) { alert(e.message); }
+}
+
+// --- Candidates ---
+async function renderCandidates() {
+  const main = document.getElementById('main');
+  main.innerHTML = '<h2>候选人</h2><p style="color:var(--text2)">加载中…</p>';
+  try {
+    const data = await api('/api/candidates?page=1&page_size=50');
+    const items = data.items || data || [];
+    let html = '<div class="page-header"><h2>候选人</h2><button class="btn btn-primary" onclick="showCandidateForm()">+ 新建候选人</button></div>';
+    if (items.length === 0) {
+      html += '<div class="empty-state"><div class="icon">&#128100;</div><p>暂无候选人</p></div>';
+    } else {
+      html += '<table><thead><tr><th>姓名</th><th>电话</th><th>学历</th><th>经验</th><th>当前公司</th><th>标签</th><th>操作</th></tr></thead><tbody>';
+      for (const c of items) {
+        const tags = (c.tags || []).map(t => '<span class="badge" style="background:var(--bg3);margin:1px">' + (t.value||t.key||'') + '</span>').join('');
+        html += '<tr><td>' + (c.name||'') + '</td><td>' + (c.phone||'-') + '</td><td>' + (c.education||'-') + '</td>';
+        html += '<td>' + (c.years_experience || '-') + '年</td><td>' + (c.current_company||'-') + '</td>';
+        html += '<td>' + tags + '</td>';
+        html += '<td><button class="btn btn-secondary btn-sm" onclick="showCandidateForm(' + c.id + ')">编辑</button></td></tr>';
+      }
+      html += '</tbody></table>';
+    }
+    main.innerHTML = html;
+  } catch (e) { main.innerHTML = '<div class="alert alert-error">' + e.message + '</div>'; }
+}
+
+async function showCandidateForm(id) {
+  let c = { name: '', phone: '', email: '', education: '', school: '', years_experience: '', current_company: '', current_title: '', city: '', salary_current: '', salary_expected: '' };
+  if (id) { try { c = await api('/api/candidates/' + id); } catch {} }
+  const overlay = document.createElement('div');
+  overlay.className = 'modal-overlay';
+  overlay.innerHTML = '<div class="modal"><h3>' + (id ? '编辑' : '新建') + '候选人</h3>'
+    + '<div class="form-row"><div class="form-group"><label>姓名 *</label><input id="nf-name" value="' + (c.name||'') + '"></div>'
+    + '<div class="form-group"><label>电话</label><input id="nf-phone" value="' + (c.phone||'') + '"></div></div>'
+    + '<div class="form-group"><label>邮箱</label><input id="nf-email" value="' + (c.email||'') + '"></div>'
+    + '<div class="form-row"><div class="form-group"><label>学历</label><input id="nf-edu" value="' + (c.education||'') + '"></div>'
+    + '<div class="form-group"><label>院校</label><input id="nf-school" value="' + (c.school||'') + '"></div></div>'
+    + '<div class="form-row"><div class="form-group"><label>工作年限</label><input id="nf-years" type="number" value="' + (c.years_experience||'') + '"></div>'
+    + '<div class="form-group"><label>城市</label><input id="nf-city" value="' + (c.city||'') + '"></div></div>'
+    + '<div class="form-group"><label>当前公司</label><input id="nf-company" value="' + (c.current_company||'') + '"></div>'
+    + '<div class="form-group"><label>当前职位</label><input id="nf-title" value="' + (c.current_title||'') + '"></div>'
+    + '<div style="text-align:right"><button class="btn btn-secondary" onclick="this.closest(\'.modal-overlay\').remove()">取消</button> '
+    + '<button class="btn btn-primary" onclick="saveCandidate(' + (id||'null') + ')">保存</button></div></div>';
+  document.body.appendChild(overlay);
+}
+
+async function saveCandidate(id) {
+  const body = {
+    name: document.getElementById('nf-name').value,
+    phone: document.getElementById('nf-phone').value,
+    email: document.getElementById('nf-email').value,
+    education: document.getElementById('nf-edu').value,
+    school: document.getElementById('nf-school').value,
+    years_experience: parseInt(document.getElementById('nf-years').value) || null,
+    city: document.getElementById('nf-city').value,
+    current_company: document.getElementById('nf-company').value,
+    current_title: document.getElementById('nf-title').value,
+  };
+  try {
+    if (id) await api('/api/candidates/' + id, { method: 'PUT', body: JSON.stringify(body) });
+    else await api('/api/candidates', { method: 'POST', body: JSON.stringify(body) });
+    document.querySelector('.modal-overlay')?.remove();
+    renderCandidates();
+  } catch (e) { alert(e.message); }
+}
+
+// --- Search ---
+async function renderSearch() {
+  const main = document.getElementById('main');
+  main.innerHTML = '<div class="page-header"><h2>智能搜索</h2></div>'
+    + '<div class="search-box"><input id="sq" placeholder="搜索候选人（如：5年Java后端，上海）" onkeydown="if(event.key===\'Enter\')doSearch()">'
+    + '<button class="btn btn-primary" onclick="doSearch()">搜索</button></div>'
+    + '<div id="search-results"><div class="empty-state"><div class="icon">&#128269;</div><p>输入关键词开始搜索</p></div></div>';
+}
+
+async function doSearch() {
+  const q = document.getElementById('sq').value.trim();
+  if (!q) return;
+  const el = document.getElementById('search-results');
+  el.innerHTML = '<p style="color:var(--text2)">搜索中…</p>';
+  try {
+    const data = await api('/api/search/candidates', {
+      method: 'POST',
+      body: JSON.stringify({ q, top_k: 20 }),
+    });
+    const hits = data.candidate_hits || data.items || [];
+    if (hits.length === 0) {
+      el.innerHTML = '<div class="empty-state"><p>未找到匹配候选人</p></div>';
+      return;
+    }
+    let html = '<table><thead><tr><th>姓名</th><th>匹配度</th><th>学历</th><th>经验</th><th>公司</th><th>推荐理由</th></tr></thead><tbody>';
+    for (const h of hits) {
+      const c = h.candidate || h;
+      const score = h.match_score != null ? Math.round(h.match_score * 100) + '%' : '-';
+      html += '<tr><td>' + (c.name||'') + '</td><td><span class="badge" style="background:var(--bg3)">' + score + '</span></td>';
+      html += '<td>' + (c.education||'-') + '</td><td>' + (c.years_experience||'-') + '年</td><td>' + (c.current_company||'-') + '</td>';
+      html += '<td style="font-size:12px;color:var(--text2)">' + (h.match_reason||'').slice(0,80) + '</td></tr>';
+    }
+    html += '</tbody></table>';
+    el.innerHTML = html;
+  } catch (e) { el.innerHTML = '<div class="alert alert-error">' + e.message + '</div>'; }
+}
+
+// --- Applications ---
+const STAGES = [
+  'screening','intent_confirmed','recommended','interview_scheduled',
+  'interviewing','interview_passed','offer_pending','offer_sent',
+  'offer_accepted','onboarding','warranty','completed','failed'
+];
+const STAGE_LABELS = {
+  screening:'筛选中',intent_confirmed:'确认意向',recommended:'已推荐',
+  interview_scheduled:'面试安排',interviewing:'面试中',interview_passed:'面试通过',
+  offer_pending:'待Offer',offer_sent:'已发Offer',offer_accepted:'接受Offer',
+  onboarding:'入职中',warranty:'质保期',completed:'已完成',failed:'失败'
+};
+
+async function renderApplications() {
+  const main = document.getElementById('main');
+  main.innerHTML = '<h2>推荐流程</h2><p style="color:var(--text2)">加载中…</p>';
+  try {
+    const data = await api('/api/applications?page=1&page_size=100&status=active');
+    const items = data.items || data || [];
+    let html = '<div class="page-header"><h2>推荐流程</h2><button class="btn btn-primary" onclick="showAppForm()">+ 新建推荐</button></div>';
+    if (items.length === 0) {
+      html += '<div class="empty-state"><div class="icon">&#128203;</div><p>暂无活跃单子</p></div>';
+    } else {
+      html += '<div class="pipeline">';
+      const stageCounts = {};
+      for (const a of items) stageCounts[a.stage] = (stageCounts[a.stage]||0) + 1;
+      for (const s of STAGES) {
+        const cnt = stageCounts[s] || 0;
+        html += '<div class="stage' + (cnt ? ' active' : '') + '">' + (STAGE_LABELS[s]||s) + ' ' + cnt + '</div>';
+      }
+      html += '</div>';
+      html += '<table><thead><tr><th>ID</th><th>候选人</th><th>岗位</th><th>阶段</th><th>匹配度</th><th>优先级</th><th>操作</th></tr></thead><tbody>';
+      for (const a of items) {
+        const cls = 'badge badge-' + (a.stage.includes('interview') ? 'interview' : a.stage.includes('offer') ? 'offer' : a.stage.includes('onboard') ? 'onboarding' : a.stage.includes('warranty') ? 'warranty' : a.stage === 'completed' ? 'completed' : a.stage === 'failed' ? 'failed' : a.stage.includes('recommend') ? 'recommended' : 'screening');
+        html += '<tr><td>#' + a.id + '</td><td>' + (a.candidate_name||a.candidate_id||'-') + '</td><td>' + (a.job_title||a.job_id||'-') + '</td>';
+        html += '<td><span class="badge ' + cls + '">' + (STAGE_LABELS[a.stage]||a.stage) + '</span></td>';
+        html += '<td>' + (a.match_score != null ? Math.round(a.match_score*100)+'%' : '-') + '</td>';
+        html += '<td>' + (a.priority||0) + '</td>';
+        html += '<td><button class="btn btn-secondary btn-sm" onclick="advanceStage(' + a.id + ',\'' + a.stage + '\')">推进</button></td></tr>';
+      }
+      html += '</tbody></table>';
+    }
+    main.innerHTML = html;
+  } catch (e) { main.innerHTML = '<div class="alert alert-error">' + e.message + '</div>'; }
+}
+
+async function showAppForm() {
+  const overlay = document.createElement('div');
+  overlay.className = 'modal-overlay';
+  overlay.innerHTML = '<div class="modal"><h3>新建推荐</h3>'
+    + '<div class="form-group"><label>候选人ID *</label><input id="af-cid" type="number"></div>'
+    + '<div class="form-group"><label>岗位ID *</label><input id="af-jid" type="number"></div>'
+    + '<div style="text-align:right"><button class="btn btn-secondary" onclick="this.closest(\'.modal-overlay\').remove()">取消</button> '
+    + '<button class="btn btn-primary" onclick="saveApp()">创建</button></div></div>';
+  document.body.appendChild(overlay);
+}
+
+async function saveApp() {
+  try {
+    await api('/api/applications', { method: 'POST', body: JSON.stringify({
+      candidate_id: parseInt(document.getElementById('af-cid').value),
+      job_id: parseInt(document.getElementById('af-jid').value),
+    })});
+    document.querySelector('.modal-overlay')?.remove();
+    renderApplications();
+  } catch (e) { alert(e.message); }
+}
+
+async function advanceStage(id, current) {
+  const idx = STAGES.indexOf(current);
+  if (idx < 0 || idx >= STAGES.length - 2) { alert('当前阶段无法推进'); return; }
+  const next = STAGES[idx + 1];
+  if (!confirm('推进到 ' + (STAGE_LABELS[next]||next) + '？')) return;
+  try {
+    await api('/api/applications/' + id + '/advance', { method: 'POST', body: JSON.stringify({ to_stage: next }) });
+    renderApplications();
+  } catch (e) { alert(e.message); }
+}
+
+// --- Todos ---
+async function renderTodos() {
+  const main = document.getElementById('main');
+  main.innerHTML = '<h2>一周待办</h2><p style="color:var(--text2)">加载中…</p>';
+  try {
+    const data = await api('/api/todos/weekly');
+    const items = data.items || data || [];
+    let html = '<div class="page-header"><h2>一周待办</h2></div>';
+    if (items.length === 0) {
+      html += '<div class="empty-state"><div class="icon">&#9989;</div><p>暂无待办</p></div>';
+    } else {
+      const cats = {};
+      for (const t of items) { const c = t.category || 'other'; cats[c] = (cats[c]||[]).concat(t); }
+      for (const [cat, list] of Object.entries(cats)) {
+        html += '<h3 style="margin:16px 0 8px;color:var(--accent)">' + cat + ' (' + list.length + ')</h3>';
+        html += '<table><thead><tr><th>标题</th><th>详情</th><th>优先级</th><th>操作</th></tr></thead><tbody>';
+        for (const t of list) {
+          html += '<tr><td>' + (t.title||'') + '</td><td style="font-size:12px;color:var(--text2)">' + (t.detail||'').slice(0,60) + '</td>';
+          html += '<td>' + (t.priority||0) + '</td><td><button class="btn btn-secondary btn-sm" onclick="alert(\'已完成\')">完成</button></td></tr>';
+        }
+        html += '</tbody></table>';
+      }
+    }
+    main.innerHTML = html;
+  } catch (e) { main.innerHTML = '<div class="alert alert-error">' + e.message + '</div>'; }
+}
+
+// --- Memory ---
+async function renderMemory() {
+  const main = document.getElementById('main');
+  main.innerHTML = '<div class="page-header"><h2>记忆系统</h2></div>'
+    + '<div class="search-box"><input id="mq" placeholder="搜索记忆（实体类型/ID）" onkeydown="if(event.key===\'Enter\')queryMemory()">'
+    + '<select id="mt" style="width:140px"><option value="">全部类型</option><option value="client">客户</option><option value="job">岗位</option><option value="candidate">候选人</option><option value="application">单子</option></select>'
+    + '<button class="btn btn-primary" onclick="queryMemory()">查询</button></div>'
+    + '<div id="memory-results"><div class="empty-state"><div class="icon">&#129504;</div><p>查询记忆原子</p></div></div>';
+}
+
+async function queryMemory() {
+  const q = document.getElementById('mq').value.trim();
+  const t = document.getElementById('mt').value;
+  const el = document.getElementById('memory-results');
+  el.innerHTML = '<p style="color:var(--text2)">查询中…</p>';
+  try {
+    let url = '/api/memory/atoms/context?limit=50';
+    if (t) url += '&entity_type=' + t;
+    if (q) url += '&keyword=' + encodeURIComponent(q);
+    const data = await api(url);
+    const items = data.items || data || [];
+    if (items.length === 0) { el.innerHTML = '<div class="empty-state"><p>无匹配记忆</p></div>'; return; }
+    let html = '<table><thead><tr><th>类型</th><th>实体</th><th>标签级</th><th>内容</th><th>时间</th></tr></thead><tbody>';
+    for (const m of items) {
+      html += '<tr><td>' + (m.atom_type||'-') + '</td><td>' + (m.entity_type||'') + '#' + (m.entity_id||'') + '</td>';
+      html += '<td><span class="badge" style="background:var(--bg3)">' + (m.tag_level||'-') + '</span></td>';
+      html += '<td style="font-size:12px;max-width:400px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">' + (m.content||'').slice(0,100) + '</td>';
+      html += '<td style="font-size:11px;color:var(--text2)">' + (m.created_at||'').slice(0,16) + '</td></tr>';
+    }
+    html += '</tbody></table>';
+    el.innerHTML = html;
+  } catch (e) { el.innerHTML = '<div class="alert alert-error">' + e.message + '</div>'; }
+}
+
+// --- Admin ---
+async function renderAdmin() {
+  const main = document.getElementById('main');
+  main.innerHTML = '<div class="page-header"><h2>系统管理</h2></div><p style="color:var(--text2)">加载中…</p>';
+  try {
+    const [health, users] = await Promise.all([
+      api('/api/health').catch(() => ({})),
+      api('/api/admin/users').catch(() => []),
+    ]);
+    let html = '<div class="stats-grid">';
+    html += '<div class="stat-card"><div class="label">FastAPI</div><div class="value success">运行中</div></div>';
+    html += '<div class="stat-card"><div class="label">Milvus</div><div class="value ' + (health.milvus?'success':'danger') + '">' + (health.milvus?'已连接':'未连接') + '</div></div>';
+    html += '<div class="stat-card"><div class="label">LLM</div><div class="value accent">' + (health.llm_model||'-') + '</div></div>';
+    html += '</div>';
+    if (users && users.length) {
+      html += '<h3 style="margin:16px 0 8px">用户</h3><table><thead><tr><th>用户名</th><th>显示名</th><th>角色</th><th>状态</th></tr></thead><tbody>';
+      for (const u of users) {
+        html += '<tr><td>' + u.username + '</td><td>' + (u.display_name||'-') + '</td><td>' + (u.is_superuser?'管理员':'顾问') + '</td><td>' + (u.is_active?'活跃':'禁用') + '</td></tr>';
+      }
+      html += '</tbody></table>';
+    }
+    main.innerHTML = html;
+  } catch (e) { main.innerHTML = '<div class="alert alert-error">' + e.message + '</div>'; }
+}
+
+// --- Init ---
+if (token) showApp();
+</script>
+</body>
+</html>
