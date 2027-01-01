@@ -52,6 +52,14 @@ docker compose up -d
 
 ## 验收
 
+## 数据底座 · 数据表（只读）
+
+- 在系统里看：侧边栏 **数据底座 → 数据表**（`#/tables`）——列出 SQLite 全部 26 张可读表（25 张业务表 + 1 张 FTS5 全文索引虚拟表），按 7 组分类，显示每表行数 / 字段数 / 用途说明；点开任意表查看字段定义与最近 50 行（凭据列 `user.password_hash`、`login_session.token` 脱敏为 `••••••`）；只读，需管理员权限（`admin:audit`）。
+- 页面顶部同时列出 ORION 的 4 个 Milvus 向量集合（resume_chunks / job_chunks / client_profile / feedback_patterns）及条数。
+- 完整清单与字段说明见 [DATA_TABLES.md](DATA_TABLES.md)；接口 `GET /api/admin/tables`、`GET /api/admin/tables/{name}?limit=50`。
+
+## 验收
+
 全链路验收脚本会真实调用 DeepSeek / bge / Milvus：
 
 ```powershell
@@ -92,7 +100,7 @@ backend/
 ├── services/            业务底座：客户/岗位/候选人/推荐/面试/Offer/质保/报告/待办/记忆/搜索/关键词
 ├── ai/                  llm(重试+JSON) · tasks(8类AI任务) · prompts · context · master(主控早报) · executor(执行AI)
 ├── vectors/             Milvus 封装 · bge 嵌入 · 简历/JD 切块 · 4 个 collection schema
-├── db/models/           23 张表 ORM 模型
+├── db/models/           25 张表 ORM 模型（另有 1 张 FTS5 全文索引虚拟表 resume_fts）
 ├── schemas/             Pydantic v2 请求/响应模型
 ├── security/            scrypt 密码 · 会话 · RBAC · 审计
 ├── infra/               统一异常 · 令牌桶限流
@@ -105,6 +113,7 @@ docs/screenshots/        验收 & 演练截图
 HANDOFF.md               早期架构共识与交接（历史文档）
 ACCEPTANCE_REPORT.md     本轮验收报告（结果、修复清单、已知限制）
 SIMULATION_REPORT.md     模拟招聘全链路演练报告
+DATA_TABLES.md           数据表清单与查看方式（25 张业务表 + FTS5 虚拟表 + 4 个 Milvus 集合）
 ```
 
 ## 核心设计

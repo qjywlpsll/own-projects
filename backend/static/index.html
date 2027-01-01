@@ -866,6 +866,52 @@ input[type="datetime-local"]{color-scheme:dark}
 @keyframes aiSpin{to{transform:rotate(360deg)}}
 @keyframes aiTyping{0%,60%,100%{opacity:.25;transform:translateY(0)}30%{opacity:1;transform:translateY(-3px)}}
 @keyframes aiPulse{0%,100%{opacity:1}50%{opacity:.35}}
+
+/* ══════════════════════════════════════════════════════════
+   数据底座 · 数据表（只读浏览）
+   ══════════════════════════════════════════════════════════ */
+.tables-toolbar{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:14px}
+.tables-toolbar .search-box{max-width:420px}
+.tbl-summary{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+.tbl-group{margin-top:18px}
+.tbl-group:first-child{margin-top:0}
+.tbl-group-head{display:flex;align-items:center;gap:8px;margin-bottom:9px}
+.tbl-group-name{font-size:12.5px;font-weight:700;letter-spacing:.6px;color:#93c5fd}
+.tbl-group-count{font-size:11px;color:#94a3b8;background:rgba(148,163,184,.12);border-radius:99px;padding:1px 8px}
+.tbl-cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(248px,1fr));gap:10px}
+.tbl-card{display:flex;flex-direction:column;gap:5px;text-align:left;padding:12px 13px;border-radius:12px;border:1px solid rgba(148,163,184,.16);background:rgba(15,23,42,.55);color:inherit;cursor:pointer;transition:border-color .15s,background .15s,transform .15s}
+.tbl-card:hover{border-color:rgba(103,232,249,.45);background:rgba(23,37,64,.75);transform:translateY(-1px)}
+.tbl-card-top{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.tbl-card-label{font-size:14px;font-weight:700;color:#e2e8f0}
+.tbl-card-rows{font-size:11.5px;color:#67e8f9;white-space:nowrap}
+.tbl-card-name{font-family:ui-monospace,Consolas,monospace;font-size:11.5px;color:#94a3b8}
+.tbl-card-desc{font-size:12px;line-height:1.55;color:#8ea3c0;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;min-height:37px}
+.tbl-card-foot{display:flex;align-items:center;justify-content:space-between;margin-top:3px;font-size:11px;color:#64748b}
+.tbl-card-go{display:inline-flex;align-items:center;gap:3px;color:#7dd3fc}
+.tbl-detail-meta{margin-bottom:12px}
+.tbl-detail-name{font-family:ui-monospace,Consolas,monospace;font-size:12px;font-weight:500;color:#94a3b8;margin-left:6px}
+.tbl-detail-desc{font-size:12.5px;color:#94a3b8;margin-top:8px;line-height:1.6}
+.tbl-data-wrap{max-height:62vh;overflow:auto;border:1px solid rgba(148,163,184,.14);border-radius:10px;background:rgba(15,23,42,.45)}
+.tbl-data{width:max-content;min-width:100%;border-collapse:collapse;font-size:12px}
+.tbl-data thead th{position:sticky;top:0;z-index:1;background:#0f1a30;padding:7px 10px;text-align:left;border-bottom:1px solid rgba(148,163,184,.22);white-space:nowrap;font-weight:600}
+.tbl-data td{padding:6px 10px;border-bottom:1px solid rgba(148,163,184,.08);white-space:nowrap;vertical-align:top;color:#cbd5e1}
+.tbl-data tbody tr:hover td{background:rgba(56,189,248,.05)}
+.tbl-cell{display:inline-block;max-width:320px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;vertical-align:top}
+.tbl-col-name{color:#dbeafe;font-family:ui-monospace,Consolas,monospace;font-size:11.5px}
+.tbl-col-type{font-size:10px;color:#64748b;font-weight:400;margin-top:1px}
+.tbl-th-idx,.tbl-td-idx{color:#64748b;text-align:right;width:36px;font-size:11px}
+.tbl-td-null{color:#475569;font-style:italic}
+.tbl-td-mask{color:#c4b5fd;font-family:ui-monospace,Consolas,monospace}
+.tbl-empty-cell{text-align:center;color:#64748b;padding:18px 0}
+.vec-strip{padding:11px 12px 12px;border-radius:12px;border:1px solid rgba(148,163,184,.14);background:rgba(15,23,42,.42);margin-bottom:4px}
+.vec-strip-head{display:flex;align-items:center;gap:6px;font-size:12px;font-weight:700;color:#c4b5fd;margin-bottom:9px}
+.vec-strip-sub{font-weight:400;color:#64748b;font-size:11px}
+.vec-cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:8px}
+.vec-card{border:1px solid rgba(148,163,184,.12);border-radius:9px;padding:8px 10px;background:rgba(15,23,42,.45);min-width:0}
+.vec-top{display:flex;align-items:center;justify-content:space-between;gap:6px}
+.vec-name{font-family:ui-monospace,Consolas,monospace;font-size:11.5px;color:#dbeafe;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.vec-rows{font-size:11px;color:#67e8f9;white-space:nowrap}
+.vec-desc{font-size:11.5px;color:#8ea3c0;margin-top:3px;line-height:1.45}
 </style>
 </head>
 <body>
@@ -940,6 +986,7 @@ input[type="datetime-local"]{color-scheme:dark}
       </nav>
       <div class="nav-cap">数据底座</div>
       <nav class="nav" aria-label="系统导航">
+        <a class="nav-item" href="#/tables" data-hash="#/tables"><span class="nav-ic" data-ic="layers" data-size="18"></span><span>数据表</span></a>
         <a class="nav-item" href="#/memory" data-hash="#/memory"><span class="nav-ic" data-ic="database" data-size="18"></span><span>记忆系统</span></a>
         <a class="nav-item" href="#/settings" data-hash="#/settings"><span class="nav-ic" data-ic="settings" data-size="18"></span><span>系统设置</span></a>
       </nav>
@@ -4831,6 +4878,131 @@ input[type="datetime-local"]{color-scheme:dark}
   });
 
   /* ================================================================== *
+   *  16.6 数据底座 · 数据表（只读浏览）
+   * ================================================================== */
+  function renderTables(seq) {
+    ui.tables = { seq, data: null, error: null, filter: '' };
+    const html = pageHead('数据表', '数据底座 · SQLite 全部数据表，只读查看（凭据列已脱敏，单表最多展示最近 50 行）',
+      '<button type="button" class="btn" data-action="tables-refresh">' + ic('refresh', 15) + '刷新</button>') +
+      '<section class="card"><div class="card-body">' +
+      '<div class="tables-toolbar"><div class="search-box"><span class="search-ic">' + ic('search', 15) + '</span><input class="input" id="tablesFilter" type="search" placeholder="搜索表名 / 中文名 / 说明…" autocomplete="off"></div><span class="tbl-summary" id="tablesSummary"></span></div>' +
+      '<div id="tablesList">' + loadingBlock('正在读取数据表清单…') + '</div>' +
+      '</div></section>';
+    if (!setPage(seq, html)) return;
+    const inp = $('tablesFilter');
+    if (inp) inp.addEventListener('input', () => { const t = ui.tables; if (!t || t.seq !== seq) return; t.filter = (inp.value || '').trim(); tablesRenderList(); });
+    return tablesLoad(seq);
+  }
+
+  async function tablesLoad(seq) {
+    const t = ui.tables; if (!t || t.seq !== seq) return;
+    try {
+      const res = await api('/api/admin/tables');
+      if (ui.tables !== t) return;
+      t.data = res || {}; t.error = null;
+    } catch (err) {
+      if (ui.tables !== t) return;
+      t.error = (err && err.message) || '加载失败';
+    }
+    tablesRenderList();
+  }
+
+  function tablesRenderList() {
+    const t = ui.tables; if (!t) return;
+    const listEl = $('tablesList'), sumEl = $('tablesSummary'); if (!listEl) return;
+    if (t.error && !t.data) {
+      listEl.innerHTML = inlineError('数据表清单读取失败：' + t.error, 'tables-refresh', '重试');
+      if (sumEl) sumEl.innerHTML = '';
+      return;
+    }
+    if (!t.data) { listEl.innerHTML = loadingBlock('正在读取数据表清单…'); return; }
+    const tables = Array.isArray(t.data.tables) ? t.data.tables : [];
+    const q = (t.filter || '').toLowerCase();
+    const hit = tables.filter((x) => !q || [x.name, x.label, x.desc, x.group].some((s) => String(s || '').toLowerCase().indexOf(q) >= 0));
+    if (sumEl) {
+      sumEl.innerHTML = badge('SQLite · data/orion.db', 'slate') + badge(Number(t.data.table_count || tables.length) + ' 张表', 'cyan') +
+        badge('共 ' + Number(t.data.total_rows || 0).toLocaleString('zh-CN') + ' 行', 'green') + (q ? badge('筛选出 ' + hit.length + ' 张', 'amber') : '');
+    }
+    if (!hit.length) { listEl.innerHTML = emptyBlock('没有匹配的数据表', '换个关键词试试，比如「客户」「application」「记忆」。', 'database', true); return; }
+    const groups = Array.isArray(t.data.groups) ? t.data.groups : [];
+    const order = groups.concat(hit.map((x) => x.group).filter((g) => groups.indexOf(g) < 0));
+    let html = '';
+    const vecs = Array.isArray(t.data.vectors) ? t.data.vectors : [];
+    if (vecs.length) {
+      html += '<div class="vec-strip"><div class="vec-strip-head">' + ic('layers', 13) + '<span>向量集合（Milvus）</span><span class="vec-strip-sub">语义检索用 · ' + vecs.length + ' 个</span></div><div class="vec-cards">' +
+        vecs.map((v) => '<div class="vec-card"><div class="vec-top"><span class="vec-name">' + esc(v.name) + '</span><span class="vec-rows">' + (Number(v.rows) < 0 ? '未知' : Number(v.rows).toLocaleString('zh-CN') + ' 条') + '</span></div><div class="vec-desc">' + esc(v.desc || '') + '</div></div>').join('') + '</div></div>';
+    }
+    order.forEach((g) => {
+      const items = hit.filter((x) => x.group === g);
+      if (!items.length) return;
+      html += '<div class="tbl-group"><div class="tbl-group-head"><span class="tbl-group-name">' + esc(g) + '</span><span class="tbl-group-count">' + items.length + '</span></div><div class="tbl-cards">';
+      items.forEach((x) => {
+        html += '<button type="button" class="tbl-card" data-action="table-open" data-name="' + esc(x.name) + '">' +
+          '<div class="tbl-card-top"><span class="tbl-card-label">' + esc(x.label) + '</span><span class="tbl-card-rows">' + Number(x.rows || 0).toLocaleString('zh-CN') + ' 行</span></div>' +
+          '<div class="tbl-card-name">' + esc(x.name) + '</div>' +
+          '<div class="tbl-card-desc">' + esc(x.desc || '') + '</div>' +
+          '<div class="tbl-card-foot"><span>' + Number(x.columns || 0) + ' 个字段</span><span class="tbl-card-go">查看数据' + ic('arrowRight', 12) + '</span></div></button>';
+      });
+      html += '</div></div>';
+    });
+    listEl.innerHTML = html;
+  }
+
+  function tablesDetailHtml(d) {
+    const cols = Array.isArray(d.columns) ? d.columns : [];
+    const rows = Array.isArray(d.rows) ? d.rows : [];
+    const masked = Array.isArray(d.masked_columns) ? d.masked_columns : [];
+    let h = '<div class="tbl-detail-meta"><div class="row-wrap">' +
+      badge('共 ' + Number(d.total || 0).toLocaleString('zh-CN') + ' 行', 'cyan') + badge(cols.length + ' 个字段', 'slate') +
+      (d.truncated ? badge('仅显示最近 ' + rows.length + ' 行', 'amber') : '') +
+      (masked.length ? badge('已脱敏：' + masked.join('、'), 'purple') : '') + badge('只读', 'green') + '</div>' +
+      (d.desc ? '<div class="tbl-detail-desc">' + esc(d.desc) + '</div>' : '') + '</div>';
+    if (!cols.length) return h + emptyBlock('没有字段', '', 'database', true);
+    h += '<div class="table-wrap tbl-data-wrap"><table class="tbl tbl-data"><thead><tr><th class="tbl-th-idx">#</th>' +
+      cols.map((c) => '<th><div class="tbl-col-name">' + esc(c.name) + (c.pk ? ' <span style="color:#fbbf24">PK</span>' : '') + '</div><div class="tbl-col-type">' + esc(c.type || '') + '</div></th>').join('') + '</tr></thead><tbody>';
+    if (!rows.length) h += '<tr><td colspan="' + (cols.length + 1) + '" class="tbl-empty-cell">这张表暂时没有数据</td></tr>';
+    rows.forEach((row, i) => {
+      h += '<tr><td class="tbl-td-idx">' + (i + 1) + '</td>' + cols.map((c, j) => {
+        const v = row[j];
+        if (v === null || v === undefined) return '<td><span class="tbl-cell tbl-td-null">NULL</span></td>';
+        if (v === '••••••') return '<td><span class="tbl-cell tbl-td-mask">••••••</span></td>';
+        const s = String(v);
+        const disp = s.length > 90 ? s.slice(0, 90) + '…' : s;
+        return '<td><span class="tbl-cell" title="' + esc(s.length > 600 ? s.slice(0, 600) + '…' : s) + '">' + esc(disp) + '</span></td>';
+      }).join('') + '</tr>';
+    });
+    h += '</tbody></table></div>';
+    if (d.truncated) h += '<div class="form-hint" style="margin-top:8px">共 ' + Number(d.total || 0) + ' 行，这里只展示最近 ' + rows.length + ' 行（按 rowid 倒序）。</div>';
+    return h;
+  }
+
+  ACTIONS['tables-refresh'] = () => {
+    const t = ui.tables; if (!t) return;
+    t.error = null;
+    tablesLoad(t.seq);
+  };
+
+  ACTIONS['table-open'] = async (el) => {
+    const t = ui.tables; if (!t) return;
+    const name = el && el.dataset ? el.dataset.name : ''; if (!name) return;
+    const meta = ((t.data && t.data.tables) || []).filter((x) => x.name === name)[0] || { name: name, label: name };
+    const handle = openModal({
+      drawer: true,
+      title: '数据表 · ' + (meta.label || name),
+      html: loadingBlock('正在读取「' + name + '」的数据…')
+    });
+    try {
+      const d = await api('/api/admin/tables/' + encodeURIComponent(name) + '?limit=50');
+      if (!modalAlive(handle)) return;
+      handle.titleEl.innerHTML = ic('database', 16) + ' ' + esc(d.label || name) + ' <span class="tbl-detail-name">' + esc(name) + '</span>';
+      handle.bodyEl.innerHTML = tablesDetailHtml(d);
+    } catch (err) {
+      if (!modalAlive(handle)) return;
+      handle.bodyEl.innerHTML = inlineError('数据表读取失败：' + ((err && err.message) || '请求失败'));
+    }
+  };
+
+  /* ================================================================== *
    *  17. 事件委托 / 路由 / 启动
    * ================================================================== */
   document.addEventListener('click', (e) => {
@@ -4873,6 +5045,7 @@ input[type="datetime-local"]{color-scheme:dark}
   registerPage('#/board', renderBoard, '流程看板');
   registerPage('#/todos', renderTodos, '一周待办');
   registerPage('#/reports', renderReports, '复盘报告');
+  registerPage('#/tables', renderTables, '数据表');
   registerPage('#/memory', renderMemory, '记忆系统');
   registerPage('#/settings', renderSettings, '系统设置');
 
