@@ -21,6 +21,7 @@ dependencies = [
     "apscheduler>=3.10",
     "passlib>=1.7",
     "alembic>=1.13",
+    "sherpa-onnx>=2.0",
 ]
 
 [project.optional-dependencies]

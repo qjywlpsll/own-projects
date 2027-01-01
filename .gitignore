@@ -23,6 +23,9 @@ logs/
 *.log
 *.pid
 
+# ── 本地语音模型（约 300MB，用 scripts/fetch_voice_models.py 下载）──────
+models/
+
 # ── 本地备份 / 临时文件 ─────────────────────────────────────
 *.bak
 *.tmp

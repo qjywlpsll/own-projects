@@ -1,6 +1,6 @@
 # ORION 实时语音对话方案（豆包式全双工）· 技术选型与实施计划
 
-> 2027-01-01 · 状态：**方案待拍板，尚未开始实现**。用户反馈：豆包语音偏贵、**必须 DeepSeek 主控**、云账号未开通 → 追加成本优先路线「语音转文字（ASR）+ DeepSeek 主控」见 **§9**（推荐先做）；§0–§8 的全双工云方案保留作为升级选项。
+> 2027-01-01 · 状态：**已实现 v1（见 §10）**：用户选择「② 语音输入 + 浏览器语音播报（半双工）」；本地 sherpa-onnx VAD+ASR+标点 + DeepSeek 主控 + 浏览器 speechSynthesis。§0–§8 的全双工云方案保留作为升级选项。
 > 需求：像豆包 App 的「打电话」——打开后一直挂着、随时开口、可以打断，**不是按住说话**；一个按钮「闭麦/开麦」、一个「结束通话」；语音对话照常调用 ORION 工具、切换右侧面板。
 
 ## 0. 结论先说
@@ -213,3 +213,55 @@ ORION 后端（FastAPI · WebSocket 中继，Key 永不下发浏览器）
 
 - **先做「语音输入（文字回复）」还是直接带「语音播报」？** 建议先做语音输入（1–2 天看手感），满意再加播报（+0.5–1 天）。
 - 若选这条路，我会先装 `sherpa-onnx` 并下一个中文模型做本地验证，再改前端/后端；**不需要你去开通任何云账号**。
+
+---
+
+## 10. 已实现 v1（2027-01-01）：本地语音输入 + 浏览器播报（半双工）
+
+> 用户拍板：② 语音输入 + 语音播报（浏览器 TTS，半双工）；必须 DeepSeek 主控；不开通云账号、不产生云语音费用。
+
+### 10.1 交付内容
+- 前端（`backend/static/index.html`）：
+  - AI 主控台输入框右侧新增**麦克风按钮**；开启后显示状态条：`聆听中 · 直接说话，说完自动发送（点一下闭麦）`，带「闭麦/开麦」「结束」按钮；再点麦克风 = 闭麦/开麦。
+  - 本地音频采集：`getUserMedia`（echoCancellation / noiseSuppression / autoGainControl）+ AudioWorklet（`backend/static/voice-worklet.js`）重采样 16kHz PCM16 / 20ms 帧 → WS 二进制发送；发送缓冲 >64KB 时丢弃新帧防积压。
+  - 状态机：starting → loading → listening → recognizing → thinking → speaking → listening；闭麦 muted；出错 error；切换页面 / 退出 / 权限失败自动停麦与取消播报。
+  - 语音识别结果（asr_final）**自动以用户消息发进当前对话**：走现有 `/api/ai/chat`（DeepSeek 主控、13 个工具、右侧面板切换照旧）；文字/语音发送前都会先取消正在进行的播报。
+  - 语音播报：`speechSynthesis` 选中文 zh-CN 音色（本机 Chrome 有 Microsoft Huihui / Kangkang / Yaoyao）；清理 Markdown（表格/加粗/链接/代码块）后按句切分逐句朗读；超长回复 >620 字截断并提示"更多细节我放在屏幕上了"；播报时收到服务端 `speech_started` → **立即 `cancel()` 并回到聆听**（半双工打断）。
+- 后端：
+  - `backend/ai/voice.py`：模型懒加载（线程安全）；Silero VAD（threshold 0.5、min_speech 0.25s、min_silence 0.55s、max_speech 25s、window 512）；SenseVoice int8 识别（use_itn）+ CT-Transformer 标点；一次性票据（120s，内存）。
+  - `backend/api/ai.py`：`GET /api/ai/voice/status`、`POST /api/ai/voice/ticket`、`WS /api/ai/voice/ws?ticket=...`（上行二进制 16k/mono/s16le PCM；文本控制 mute / unmute / end / ping；下行 ready / state / speech_started / speech_ended / asr_final / error）。
+  - 模型：`models/voice/`（已 gitignore）：`silero_vad.onnx`（628.8KB）、`sensevoice/model.int8.onnx`（226.1MB）、`sensevoice/tokens.txt`、`punct/model.int8.onnx`（72MB）。重新下载：`scripts/fetch_voice_models.py`（默认 hf-mirror；`--status` / `--force`；Silero VAD 有 GitHub 备用源）。
+  - 依赖：`pyproject.toml` 新增 `sherpa-onnx>=2.0`（2.0.4，cp314 wheel 2.8MB，纯 CPU）。
+  - 本机性能实测：SenseVoice int8 识别 5.6s 音频 0.13–0.15s（CPU，i7-11800H）；VAD 0.03s / 5.6s 音频；模型首次加载约 1.5–2s。
+- 文档：README 新增「语音对话」；截图 `docs/screenshots/ai_voice_listening.png`（语音开启界面）。
+
+### 10.2 实测记录
+- **WS 全链路**（Python 客户端发送 `models/voice/zh_test.wav` 的 16k PCM，20ms/640B 分片）：
+  1. ticket → WS：`state loading` → `ready`（约 1.9s，首次加载模型）
+  2. 发真实语音 → `speech_started` → `speech_ended` → `asr_final`：**`开放时间，早上九点至下午五点。`**（识别 + 标点正确）
+  3. `mute` → `state muted`；`unmute` → `state listening`
+  4. 无效票据 → `error` + 关闭 4401；票据复用被拒。
+- **浏览器实测**（ego / Chrome，localhost，授权麦克风）：
+  1. 点麦克风 → 状态条出现 → 模型加载后显示「聆听中 · 直接说话，说完自动发送（点一下闭麦）」，麦克风按钮高亮。
+  2. 点「闭麦」→ 状态「已闭麦」，按钮变「开麦」，麦克风按钮变红色静音图标；再点「开麦」恢复聆听。
+  3. 语音会话中发一条文字消息：回复出现后状态变「正在播报 · 直接开口可打断」，`speechSynthesis.speaking=true`，约 10.5s 播报完自动回到「聆听中」；系统中文音色 Microsoft Huihui / Kangkang / Yaoyao 可用。
+  4. 点「结束」→ 状态条消失、播报立即停止、麦克风停止；离开 AI 页面（#/tables）自动停麦/停播报；回到 #/ai 语音为关闭状态。
+  5. 测试对话已从 `ai_conversation` / `ai_message` 删除（用户原有 2 个早报会话保留）。
+- **未能自动验证、需真人真机确认**：
+  - 真人对着麦克风说中文 → 浏览器采集 → 自动发送 → 回复播报 的完整链路（本机无真人发声；用系统扬声器外放测试音频未被麦克风拾到，未触发自动发送/打断）。
+  - 「播报中你开口 → 立即停播报」依赖真实人声 + 回声消除效果；逻辑已接通（服务端 `speech_started` → 前端 `speechSynthesis.cancel()`；WS 测试已确认说话时会产生 `speech_started`）。
+  - 外放回声/误触发：建议耳机；若外放导致自打断，先闭麦或戴耳机。
+
+### 10.3 怎么用
+1. 打开 http://127.0.0.1:8000/ → 登录 → 进 **AI 主控台**。
+2. 点输入框右侧**麦克风**按钮 → 首次允许麦克风权限 → 等状态变「聆听中…」。
+3. 直接说话（例如「给成都云栈科技推荐的候选人有多少约面了」）；说完约 0.5–1s 自动发进对话 → 猎户座回答 → 自动朗读；右侧面板随工具结果切换。
+4. 想静音/说话时点「闭麦」；继续点「开麦」；点「结束」关闭语音。
+
+### 10.4 已知限制（v1）
+- **半双工**：不能像豆包那样原生全双工"边听边说"；打断 = 检测到你开口就停止播报、重新听你说。
+- 播报是系统自带中文音色（能用、不是豆包音色）；要更自然可后续换 CosyVoice 或云 TTS。
+- ASR 模型约 300MB，不进 Git；首次使用时加载约 2 秒；新环境需运行 `scripts/fetch_voice_models.py`。
+- VAD 在嘈杂环境可能误触发；纯静音/极小声可能识别不到；建议正常音量、相对安静环境。
+- 浏览器：Chrome / Edge（需 `http://127.0.0.1` 或 HTTPS）；Safari / Firefox 的音色与 AudioWorklet 兼容未验证。
+- 语音对话与文字对话共用同一聊天记录（`ai_conversation` / `ai_message`），无独立"通话录音"。

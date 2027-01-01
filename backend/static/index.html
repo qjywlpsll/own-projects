@@ -817,6 +817,21 @@ input[type="datetime-local"]{color-scheme:dark}
 .ai-send{flex:none;width:36px;height:36px;border-radius:50%;border:none;display:flex;align-items:center;justify-content:center;color:#041220;background:linear-gradient(135deg,#67e8f9,#22d3ee 55%,#818cf8);box-shadow:0 0 18px rgba(34,211,238,.4);transition:transform .15s, opacity .15s}
 .ai-send:hover{transform:translateY(-1px)}
 .ai-send:disabled{opacity:.45;cursor:default;transform:none}
+.ai-mic{flex:none;width:36px;height:36px;border-radius:50%;border:1px solid rgba(148,163,184,.24);display:flex;align-items:center;justify-content:center;color:#9fb4d4;background:rgba(15,23,42,.6);transition:all .15s}
+.ai-mic:hover{color:#e0f2fe;border-color:rgba(34,211,238,.5)}
+.ai-mic.active{color:#041220;background:linear-gradient(135deg,#67e8f9,#22d3ee 55%,#818cf8);border-color:transparent;box-shadow:0 0 18px rgba(34,211,238,.4)}
+.ai-mic.active.muted{color:#fecaca;background:rgba(127,29,29,.55);border-color:rgba(248,113,113,.45);box-shadow:none}
+.ai-voice{display:flex;align-items:center;gap:9px;margin:0 4px 8px;padding:7px 10px 7px 12px;border-radius:14px;background:rgba(8,15,32,.82);border:1px solid rgba(103,232,249,.22);backdrop-filter:blur(12px);box-shadow:0 8px 24px rgba(2,6,23,.4)}
+.ai-voice[hidden]{display:none}
+.ai-voice-dot{width:8px;height:8px;border-radius:50%;flex:none;background:#34d399;box-shadow:0 0 10px rgba(52,211,153,.8)}
+.ai-voice-dot.s-muted{background:#f87171;box-shadow:0 0 8px rgba(248,113,113,.6)}
+.ai-voice-dot.s-thinking,.ai-voice-dot.s-recognizing,.ai-voice-dot.s-loading,.ai-voice-dot.s-starting{background:#fbbf24;animation:aiPulse 1s infinite}
+.ai-voice-dot.s-speaking{background:#67e8f9;box-shadow:0 0 10px rgba(103,232,249,.8);animation:aiPulse .8s infinite}
+.ai-voice-text{flex:1;min-width:0;font-size:12px;color:#b6c9e2;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ai-voice-btn{flex:none;height:28px;padding:0 11px;border-radius:999px;border:1px solid rgba(148,163,184,.28);background:rgba(148,163,184,.1);color:#dbeafe;font-size:12px;font-weight:600}
+.ai-voice-btn:hover{border-color:rgba(34,211,238,.5);color:#e0f2fe}
+.ai-voice-btn.off{color:#fecaca;border-color:rgba(248,113,113,.4);background:rgba(127,29,29,.35)}
+.ai-voice-btn.danger{color:#fca5a5;border-color:rgba(248,113,113,.28)}
 .ai-suggest{display:flex;flex-wrap:wrap;justify-content:center;gap:8px;margin-top:9px}
 .ai-chip{padding:5px 12px;border-radius:999px;border:1px solid rgba(148,163,184,.22);background:rgba(148,163,184,.08);color:#b6c9e2;font-size:11.5px;transition:all .15s}
 .ai-chip:hover{color:#e0f2fe;border-color:rgba(34,211,238,.42);background:rgba(34,211,238,.1)}
@@ -1165,6 +1180,9 @@ input[type="datetime-local"]{color-scheme:dark}
     info: '<circle cx="12" cy="12" r="10"/><path d="M12 16v-4M12 8h.01"/>',
     copy: '<rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/>',
     send: '<path d="m22 2-7 20-4-9-9-4Z"/><path d="M22 2 11 13"/>',
+    mic: '<rect x="9" y="2" width="6" height="12" rx="3"/><path d="M5 10v1a7 7 0 0 0 14 0v-1"/><path d="M12 19v3"/><path d="M8 22h8"/>',
+    micOff: '<path d="m2 2 20 20"/><path d="M9 9v4a3 3 0 0 0 5.12 2.12"/><path d="M15 9.34V5a3 3 0 0 0-5.68-1.33"/><path d="M17 16.95A7 7 0 0 1 5 11v-1"/><path d="M12 19v3"/><path d="M8 22h8"/><path d="M19 10v1a7 7 0 0 1-.11 1.23"/>',
+    volume2: '<path d="M11 5 6 9H2v6h4l5 4V5z"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/><path d="M19.07 4.93a10 10 0 0 1 0 14.14"/>',
     fileText: '<path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6"/><path d="M16 13H8M16 17H8M10 9H8"/>',
     star: '<path d="m12 2 3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z"/>',
     target: '<circle cx="12" cy="12" r="10"/><circle cx="12" cy="12" r="6"/><circle cx="12" cy="12" r="2"/>',
@@ -1658,6 +1676,7 @@ input[type="datetime-local"]{color-scheme:dark}
   }
 
   function clearAuth() {
+    try { aiVoiceStop('auth'); } catch (_) {}
     state.token = ''; state.user = null;
     LS.del(TOKEN_KEY); LS.del(USER_KEY);
   }
@@ -1741,6 +1760,7 @@ input[type="datetime-local"]{color-scheme:dark}
 
   async function route() {
     const seq = ++pageSeq;
+    if (state.route === '#/ai' && location.hash !== '#/ai') { try { aiVoiceStop('route'); } catch (_) {} }
     if (!state.token) { showLogin(''); return; }
     showShell();
     let hash = location.hash;
@@ -4744,6 +4764,7 @@ input[type="datetime-local"]{color-scheme:dark}
   }
 
   function renderAI(seq) {
+    try { aiVoiceStop('rerender'); } catch (_) {}
     ui.ai = { seq, conversationId: null, messages: [], loading: false, panel: null, side: null };
     const html = `<div class="ai-stage">
   <canvas id="aiStars" class="ai-stars" aria-hidden="true"></canvas>
@@ -4766,8 +4787,15 @@ input[type="datetime-local"]{color-scheme:dark}
     </div>
     <div class="ai-chat" id="aiChat"><div class="ai-msgs" id="aiMsgs"></div></div>
     <form class="ai-input-wrap" id="aiForm" data-form="ai-chat" novalidate autocomplete="off">
+      <div class="ai-voice" id="aiVoiceBar" hidden>
+        <span class="ai-voice-dot" id="aiVoiceDot"></span>
+        <span class="ai-voice-text" id="aiVoiceText">正在启动语音…</span>
+        <button type="button" class="ai-voice-btn" id="aiMuteBtn" data-action="ai-voice-mute">闭麦</button>
+        <button type="button" class="ai-voice-btn danger" id="aiVoiceEnd" data-action="ai-voice-end">结束</button>
+      </div>
       <div class="ai-input">
         <textarea id="aiInput" rows="1" maxlength="4000" placeholder="跟猎户座说… 比如：我谈下了一个客户，他们的招聘需求给我们了"></textarea>
+        <button type="button" class="ai-mic" id="aiMicBtn" data-action="ai-voice-toggle" aria-label="语音对话" title="语音对话：常开，点一下闭麦">${ic('mic', 16)}</button>
         <button type="submit" class="ai-send" id="aiSend" aria-label="发送">${ic('send', 16)}</button>
       </div>
       <div class="ai-suggest" id="aiSuggest">${AI_SUGGESTIONS.map((s) => `<button type="button" class="ai-chip" data-action="ai-suggest" data-text="${esc(s)}">${esc(s)}</button>`).join('')}</div>
@@ -4796,6 +4824,7 @@ input[type="datetime-local"]{color-scheme:dark}
     aiStartStars();
     aiLoadSide(seq);
     aiBootstrap(seq);
+    aiVoiceUpdateUI();
   }
 
   ACTIONS['ai-suggest'] = (el) => {
@@ -4850,26 +4879,349 @@ input[type="datetime-local"]{color-scheme:dark}
     a.panel = null; aiRenderRight();
   };
 
-  FORMS['ai-chat'] = async () => {
-    const a = ui.ai; if (!a || a.loading) return;
-    const ta = $('aiInput'); if (!ta) return;
-    const text = (ta.value || '').trim();
-    if (!text) return;
-    ta.value = ''; aiAutoGrow(ta);
-    a.messages.push({ role: 'user', content: text });
-    a.loading = true; aiRenderMessages();
+  /* ================================================================== *
+   *  16.4 AI 主控台 · 本地语音输入（常开 + 闭麦）+ 浏览器语音播报
+   *  - 麦克风音频 → WS /api/ai/voice/ws → 服务端 VAD/ASR → 文字自动进 DeepSeek 主控
+   *  - 回复用浏览器 speechSynthesis 逐句播报；用户开口时立即停播报（半双工）
+   * ================================================================== */
+  const aiVoice = {
+    active: false, starting: false, muted: false, state: 'off',
+    ws: null, wsSeq: 0, media: null, audioCtx: null, sourceNode: null, workletNode: null, silentGain: null,
+    speakId: 0, speaking: false, lastError: '', lastHeard: ''
+  };
+  let aiVoiceUiTimer = null;
+
+  function aiVoiceCanUse() {
+    return !!(navigator.mediaDevices && navigator.mediaDevices.getUserMedia && window.AudioContext && window.WebSocket && window.isSecureContext);
+  }
+
+  function aiVoiceUpdateUI() {
+    if (aiVoiceUiTimer) { clearTimeout(aiVoiceUiTimer); aiVoiceUiTimer = null; }
+    const bar = $('aiVoiceBar'); if (!bar) return;
+    bar.hidden = !(aiVoice.active || aiVoice.starting);
+    const dot = $('aiVoiceDot'), textEl = $('aiVoiceText'), muteBtn = $('aiMuteBtn'), micBtn = $('aiMicBtn');
+    if (dot) dot.className = 'ai-voice-dot s-' + (aiVoice.muted ? 'muted' : aiVoice.state);
+    let label = '';
+    switch (aiVoice.state) {
+      case 'starting': label = '正在启动语音…'; break;
+      case 'loading': label = '正在加载本地语音引擎（首次约 2 秒）…'; break;
+      case 'listening': label = '聆听中 · 直接说话，说完自动发送（点一下闭麦）'; break;
+      case 'recognizing': label = '正在识别…'; break;
+      case 'thinking': label = '猎户座在思考…'; break;
+      case 'speaking': label = '正在播报 · 直接开口可打断'; break;
+      case 'muted': label = '已闭麦 · 点击「开麦」继续'; break;
+      case 'error': label = aiVoice.lastError || '语音出错'; break;
+      default: label = '';
+    }
+    if (textEl) textEl.textContent = label;
+    const active = aiVoice.active || aiVoice.starting;
+    if (muteBtn) { muteBtn.textContent = aiVoice.muted ? '开麦' : '闭麦'; muteBtn.classList.toggle('off', aiVoice.muted); }
+    if (micBtn) {
+      micBtn.innerHTML = ic(aiVoice.muted ? 'micOff' : 'mic', 16);
+      micBtn.classList.toggle('active', active);
+      micBtn.classList.toggle('muted', aiVoice.muted);
+      micBtn.title = active ? (aiVoice.muted ? '点击开麦' : '点击闭麦') : '语音对话：常开，点一下闭麦';
+      micBtn.setAttribute('aria-label', active ? (aiVoice.muted ? '开麦' : '闭麦') : '语音对话');
+    }
+    const st = $('aiStatus');
+    if (st && ui.ai) {
+      const span = st.querySelector('span');
+      if (span && active) {
+        span.textContent = aiVoice.muted ? '已闭麦' : (aiVoice.state === 'thinking' ? '正在思考…' : (aiVoice.state === 'speaking' ? '正在回答…' : (aiVoice.state === 'recognizing' ? '正在识别…' : ((aiVoice.state === 'loading' || aiVoice.state === 'starting') ? '正在唤醒语音…' : '在听你说'))));
+      }
+      st.classList.toggle('thinking', !!(ui.ai.loading || aiVoice.state === 'thinking' || aiVoice.state === 'recognizing' || aiVoice.state === 'loading' || aiVoice.state === 'starting'));
+    }
+  }
+
+  function aiVoiceSetState(state) {
+    aiVoice.state = state;
+    aiVoiceUpdateUI();
+  }
+
+  function aiVoiceCancelSpeech(quiet) {
+    aiVoice.speakId++;
+    aiVoice.speaking = false;
+    try { if ('speechSynthesis' in window) window.speechSynthesis.cancel(); } catch (_) {}
+    if (!quiet && aiVoice.active) aiVoiceSetState(aiVoice.muted ? 'muted' : 'listening');
+  }
+
+  function aiSpeakableText(text) {
+    let s = String(text || '');
+    s = s.replace(/```[\s\S]*?```/g, '（代码块略）');
+    s = s.replace(/!\[[^\]]*\]\([^)]*\)/g, '');
+    s = s.replace(/\[([^\]]+)\]\([^)]*\)/g, '$1');
+    s = s.replace(/\|/g, '，');
+    s = s.replace(/^[ \t]*#{1,6}[ \t]*/gm, '');
+    s = s.replace(/[*_`>#]+/g, '');
+    s = s.replace(/\r/g, '');
+    s = s.replace(/[ \t]+/g, ' ');
+    s = s.replace(/\n{2,}/g, '\n');
+    s = s.trim();
+    if (s.length > 620) {
+      let cut = s.slice(0, 620);
+      const idx = Math.max(cut.lastIndexOf('。'), cut.lastIndexOf('！'), cut.lastIndexOf('？'), cut.lastIndexOf('\n'));
+      if (idx > 200) cut = cut.slice(0, idx + 1);
+      s = cut + ' 更多细节我放在屏幕上了，你可以看对话。';
+    }
+    return s;
+  }
+
+  function aiVoiceSplitSpeech(s) {
+    const parts = [];
+    const re = /[^。！？!?；;\n]+[。！？!?；;]?/g;
+    let m;
+    while ((m = re.exec(s))) {
+      const seg = (m[0] || '').trim();
+      if (!seg) continue;
+      if (seg.length <= 110) parts.push(seg);
+      else { for (let i = 0; i < seg.length; i += 90) parts.push(seg.slice(i, i + 90)); }
+    }
+    return parts.slice(0, 24);
+  }
+
+  function aiVoiceSpeak(text) {
+    if (!aiVoice.active) return false;
+    if (!('speechSynthesis' in window)) { toast('当前浏览器不支持语音播报', 'info'); return false; }
+    const plain = aiSpeakableText(text);
+    if (!plain) return false;
+    aiVoiceCancelSpeech(true);
+    const chunks = aiVoiceSplitSpeech(plain);
+    if (!chunks.length) return false;
+    const gen = aiVoice.speakId;
+    let idx = 0;
+    aiVoice.speaking = true;
+    aiVoiceSetState('speaking');
+    let zh = null;
     try {
-      const res = await api('/api/ai/chat', { method: 'POST', body: { message: text, conversation_id: a.conversationId || null } });
+      const voices = window.speechSynthesis.getVoices ? window.speechSynthesis.getVoices() : [];
+      zh = voices.find((v) => /zh[-_]CN/i.test(v.lang) && v.localService) || voices.find((v) => /zh[-_]CN/i.test(v.lang)) || voices.find((v) => /^zh/i.test(v.lang)) || null;
+    } catch (_) {}
+    const speakNext = () => {
+      if (aiVoice.speakId !== gen || !aiVoice.active) return;
+      if (idx >= chunks.length) {
+        aiVoice.speaking = false;
+        if (aiVoice.state === 'speaking') aiVoiceSetState(aiVoice.muted ? 'muted' : 'listening');
+        return;
+      }
+      let u;
+      try { u = new SpeechSynthesisUtterance(chunks[idx++]); } catch (_) { aiVoice.speaking = false; return; }
+      u.lang = 'zh-CN'; if (zh) u.voice = zh; u.rate = 1.05; u.pitch = 1.0; u.volume = 1.0;
+      u.onend = () => { if (aiVoice.speakId === gen) speakNext(); };
+      u.onerror = () => { if (aiVoice.speakId === gen) speakNext(); };
+      try { window.speechSynthesis.speak(u); } catch (_) { aiVoice.speaking = false; if (aiVoice.state === 'speaking') aiVoiceSetState(aiVoice.muted ? 'muted' : 'listening'); }
+    };
+    try { window.speechSynthesis.cancel(); } catch (_) {}
+    speakNext();
+    return true;
+  }
+
+  function aiVoiceInterrupt() {
+    if (aiVoice.speaking || (('speechSynthesis' in window) && window.speechSynthesis.speaking)) {
+      aiVoiceCancelSpeech(true);
+      if (!aiVoice.muted) aiVoiceSetState('listening');
+    }
+  }
+
+  function aiVoiceOnWsMessage(ev) {
+    let m;
+    try { m = JSON.parse(ev.data); } catch (_) { return; }
+    if (!m || !m.type) return;
+    if (m.type === 'ready') {
+      if (aiVoice.active && !aiVoice.muted && aiVoice.state !== 'speaking') aiVoiceSetState('listening');
+      return;
+    }
+    if (m.type === 'state') {
+      if (m.state === 'loading') aiVoiceSetState('loading');
+      else if (m.state === 'muted') aiVoiceSetState('muted');
+      else if (m.state === 'listening' && !aiVoice.muted) aiVoiceSetState(aiVoice.speaking ? 'speaking' : 'listening');
+      return;
+    }
+    if (m.type === 'speech_started') {
+      aiVoiceInterrupt();
+      if (!aiVoice.muted && aiVoice.state !== 'speaking') aiVoiceSetState('listening');
+      return;
+    }
+    if (m.type === 'speech_ended') {
+      if (!aiVoice.muted && aiVoice.state !== 'speaking') aiVoiceSetState('recognizing');
+      return;
+    }
+    if (m.type === 'asr_final') {
+      const text = String(m.text || '').trim();
+      if (!text) return;
+      aiVoice.lastHeard = text;
+      const a = ui.ai; if (!a) return;
+      if (a.loading) {
+        const el = $('aiVoiceText'); if (el) el.textContent = '上一条还在回答，请稍等…';
+        aiVoiceUiTimer = setTimeout(aiVoiceUpdateUI, 1600);
+        return;
+      }
+      aiVoiceSubmit(text);
+      return;
+    }
+    if (m.type === 'error') {
+      aiVoice.lastError = m.error || '语音出错';
+      aiVoiceSetState('error');
+      toast('语音提示：' + aiVoice.lastError, 'error');
+      return;
+    }
+  }
+
+  async function aiVoiceStartAudio(stream, mySeq) {
+    try {
+      let ctx;
+      try { ctx = new (window.AudioContext || window.webkitAudioContext)({ sampleRate: 16000 }); }
+      catch (_) { ctx = new (window.AudioContext || window.webkitAudioContext)(); }
+      if (ctx.state === 'suspended') { try { await ctx.resume(); } catch (_) {} }
+      if (!ctx.audioWorklet) throw new Error('浏览器不支持 AudioWorklet');
+      await ctx.audioWorklet.addModule('/static/voice-worklet.js?v=1');
+      const src = ctx.createMediaStreamSource(stream);
+      const node = new AudioWorkletNode(ctx, 'orion-voice-pcm', { numberOfInputs: 1, numberOfOutputs: 1, channelCount: 1, processorOptions: { targetRate: 16000 } });
+      const gain = ctx.createGain(); gain.gain.value = 0;
+      src.connect(node); node.connect(gain); gain.connect(ctx.destination);
+      node.port.onmessage = (ev) => {
+        if (aiVoice.wsSeq !== mySeq || !aiVoice.active || aiVoice.muted) return;
+        const ws = aiVoice.ws; if (!ws || ws.readyState !== 1) return;
+        if (ws.bufferedAmount > 64000) return;
+        try { ws.send(ev.data); } catch (_) {}
+      };
+      aiVoice.audioCtx = ctx; aiVoice.sourceNode = src; aiVoice.workletNode = node; aiVoice.silentGain = gain;
+    } catch (err) {
+      toast('音频采集初始化失败：' + ((err && err.message) || '未知错误'), 'error');
+      aiVoiceStop('audio-fail');
+    }
+  }
+
+  async function aiVoiceStart() {
+    if (aiVoice.active || aiVoice.starting) return;
+    if (!ui.ai) return;
+    if (!aiVoiceCanUse()) {
+      toast('当前页面无法使用语音：需要 localhost 或 HTTPS，且浏览器支持麦克风（推荐 Chrome / Edge）', 'error');
+      return;
+    }
+    aiVoice.starting = true; aiVoice.muted = false; aiVoice.lastError = ''; aiVoice.lastHeard = '';
+    aiVoiceSetState('starting');
+    let stream = null;
+    try {
+      stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true, channelCount: 1 }, video: false });
+    } catch (err) {
+      aiVoice.starting = false; aiVoiceSetState('off'); aiVoiceUpdateUI();
+      const name = err && err.name;
+      toast(name === 'NotAllowedError' ? '麦克风权限被拒绝：请在浏览器地址栏允许麦克风后重试' : (name === 'NotFoundError' ? '没有检测到麦克风设备' : '无法打开麦克风：' + ((err && err.message) || '未知错误')), 'error');
+      return;
+    }
+    try {
+      const tk = await api('/api/ai/voice/ticket', { method: 'POST' });
+      if (!tk || !tk.ticket) throw new Error('未取得语音会话票据');
+      const proto = location.protocol === 'https:' ? 'wss://' : 'ws://';
+      const ws = new WebSocket(proto + location.host + '/api/ai/voice/ws?ticket=' + encodeURIComponent(tk.ticket));
+      ws.binaryType = 'arraybuffer';
+      const mySeq = ++aiVoice.wsSeq;
+      aiVoice.ws = ws; aiVoice.media = stream;
+      ws.onopen = () => {
+        if (aiVoice.wsSeq !== mySeq) return;
+        aiVoice.starting = false; aiVoice.active = true;
+        aiVoiceSetState('loading');
+        aiVoiceStartAudio(stream, mySeq);
+      };
+      ws.onmessage = (ev) => { if (aiVoice.wsSeq !== mySeq) return; aiVoiceOnWsMessage(ev); };
+      ws.onerror = () => { if (aiVoice.wsSeq !== mySeq) return; aiVoice.lastError = '语音连接出错'; };
+      ws.onclose = () => {
+        if (aiVoice.wsSeq !== mySeq) return;
+        const wasActive = aiVoice.active || aiVoice.starting;
+        aiVoiceStop('closed');
+        if (wasActive) toast('语音连接已断开，请重新开启', 'error');
+      };
+    } catch (err) {
+      aiVoice.starting = false; aiVoice.active = false;
+      aiVoiceStop('start-fail');
+      const msg = (err && err.message) || '启动失败';
+      toast('语音启动失败：' + msg, 'error');
+    }
+  }
+
+  function aiVoiceStop(reason) {
+    aiVoice.wsSeq++;
+    aiVoice.active = false; aiVoice.starting = false; aiVoice.muted = false;
+    aiVoice.speaking = false;
+    try { aiVoice.speakId++; if ('speechSynthesis' in window) window.speechSynthesis.cancel(); } catch (_) {}
+    try {
+      const ws = aiVoice.ws;
+      if (ws) {
+        try { if (ws.readyState === 1) ws.send(JSON.stringify({ type: 'end' })); } catch (_) {}
+        try { ws.close(); } catch (_) {}
+      }
+    } catch (_) {}
+    aiVoice.ws = null;
+    try { if (aiVoice.workletNode) { aiVoice.workletNode.port.onmessage = null; aiVoice.workletNode.disconnect(); } } catch (_) {}
+    try { if (aiVoice.sourceNode) aiVoice.sourceNode.disconnect(); } catch (_) {}
+    try { if (aiVoice.silentGain) aiVoice.silentGain.disconnect(); } catch (_) {}
+    try { if (aiVoice.audioCtx && aiVoice.audioCtx.state !== 'closed') aiVoice.audioCtx.close(); } catch (_) {}
+    try { if (aiVoice.media) aiVoice.media.getTracks().forEach((t) => t.stop()); } catch (_) {}
+    aiVoice.audioCtx = null; aiVoice.sourceNode = null; aiVoice.workletNode = null; aiVoice.silentGain = null; aiVoice.media = null;
+    aiVoice.state = 'off';
+    aiVoiceUpdateUI();
+  }
+
+  function aiVoiceToggleMute() {
+    if (!aiVoice.active) return;
+    aiVoice.muted = !aiVoice.muted;
+    try {
+      if (aiVoice.ws && aiVoice.ws.readyState === 1) aiVoice.ws.send(JSON.stringify({ type: aiVoice.muted ? 'mute' : 'unmute' }));
+    } catch (_) {}
+    if (aiVoice.muted) { aiVoiceCancelSpeech(true); aiVoiceSetState('muted'); }
+    else aiVoiceSetState('listening');
+  }
+
+  ACTIONS['ai-voice-toggle'] = () => {
+    if (aiVoice.active || aiVoice.starting) { if (aiVoice.active) aiVoiceToggleMute(); }
+    else aiVoiceStart();
+  };
+  ACTIONS['ai-voice-mute'] = () => { aiVoiceToggleMute(); };
+  ACTIONS['ai-voice-end'] = () => { aiVoiceStop('user'); toast('语音已结束', 'info'); };
+
+  function aiVoiceSubmit(text) { return aiSendText(text, 'voice'); }
+
+  async function aiSendText(text, source) {
+    const a = ui.ai; if (!a || a.loading) return;
+    const t = String(text || '').trim(); if (!t) return;
+    aiVoiceCancelSpeech(true);
+    a.messages.push({ role: 'user', content: t });
+    a.loading = true;
+    aiRenderMessages();
+    if (aiVoice.active) aiVoiceSetState('thinking'); else aiVoiceUpdateUI();
+    try {
+      const res = await api('/api/ai/chat', { method: 'POST', body: { message: t, conversation_id: a.conversationId || null } });
       if (ui.ai !== a) return;
       if (res && res.conversation_id) a.conversationId = res.conversation_id;
-      a.messages.push({ role: 'assistant', content: (res && res.reply) || '（没有回复）', actions: (res && res.actions) || [] });
+      const reply = (res && res.reply) || '（没有回复）';
+      a.messages.push({ role: 'assistant', content: reply, actions: (res && res.actions) || [] });
       if (res && res.panel) a.panel = res.panel;
+      aiRenderMessages();
+      aiRenderRight();
+      if (aiVoice.active) {
+        if (!aiVoiceSpeak(reply)) aiVoiceSetState(aiVoice.muted ? 'muted' : 'listening');
+      }
     } catch (err) {
       if (ui.ai !== a) return;
       a.messages.push({ role: 'assistant', content: '抱歉，刚才没能完成：' + ((err && err.message) || '请求失败') + '。可以稍后再试一次。', actions: [] });
     } finally {
-      if (ui.ai === a) { a.loading = false; aiRenderMessages(); aiRenderRight(); aiLoadSide(a.seq); }
+      if (ui.ai === a) {
+        a.loading = false;
+        aiRenderMessages();
+        aiRenderRight();
+        aiLoadSide(a.seq);
+        if (aiVoice.active && aiVoice.state === 'thinking') aiVoiceSetState(aiVoice.muted ? 'muted' : 'listening');
+        aiVoiceUpdateUI();
+      }
     }
+  }
+
+  FORMS['ai-chat'] = async () => {
+    const ta = $('aiInput'); if (!ta) return;
+    const text = (ta.value || '').trim();
+    if (!text) return;
+    ta.value = ''; aiAutoGrow(ta);
+    await aiSendText(text, 'text');
   };
 
   document.addEventListener('click', (e) => {

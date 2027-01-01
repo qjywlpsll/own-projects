@@ -1,10 +1,23 @@
-"""AI 主控台 API：对话 / 每日首次早报 / 会话历史"""
+"""AI 主控台 API：对话 / 每日首次早报 / 会话历史 / 本地语音输入（ASR）"""
 from __future__ import annotations
 
-from fastapi import APIRouter, Depends, HTTPException
+import asyncio
+import json
+import logging
+
+from fastapi import APIRouter, Depends, HTTPException, WebSocket, WebSocketDisconnect
 from pydantic import BaseModel, Field
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from backend.ai.voice import (
+    VOICE_TICKET_TTL,
+    VoiceStreamSession,
+    consume_voice_ticket,
+    create_voice_ticket,
+    load_models,
+    voice_available,
+    voice_info,
+)
 from backend.ai.master_agent import (
     get_conversation_detail,
     get_daily_greeting,
@@ -16,6 +29,7 @@ from backend.db.models import User
 from backend.db.session import get_db
 
 router = APIRouter()
+logger = logging.getLogger(__name__)
 
 
 class ChatRequest(BaseModel):
@@ -58,3 +72,102 @@ async def conversation(
     if not d:
         raise HTTPException(404, "对话不存在")
     return d
+
+
+# ═══════════════════════════════════════════════════════════
+#  本地语音输入（ASR）：sherpa-onnx · 免云账号 · 数据不出本机
+# ═══════════════════════════════════════════════════════════
+class VoiceTicketOut(BaseModel):
+    ticket: str = Field(..., description="一次性 WebSocket 票据，120 秒内有效")
+    expires_in: int
+    engine: str = "local-sherpa"
+
+
+@router.get("/voice/status", summary="语音输入能力状态（本地模型是否就绪）")
+async def voice_status(current_user: User = Depends(get_current_user)):
+    return voice_info()
+
+
+@router.post("/voice/ticket", response_model=VoiceTicketOut, summary="获取一次性语音 WebSocket 票据")
+async def voice_ticket(current_user: User = Depends(get_current_user)):
+    if not voice_available():
+        raise HTTPException(
+            503,
+            "语音引擎未就绪：请先在项目目录运行 scripts/fetch_voice_models.py 下载本地模型（免费）",
+        )
+    return VoiceTicketOut(ticket=create_voice_ticket(current_user.id), expires_in=VOICE_TICKET_TTL)
+
+
+@router.websocket("/voice/ws")
+async def voice_ws(websocket: WebSocket, ticket: str = ""):
+    """浏览器 ↔ 后端语音通道。
+    - 上行：二进制帧 = 16k/mono/s16le PCM；文本帧 = JSON 控制（mute / unmute / end / ping）
+    - 下行：JSON 事件（ready / state / speech_started / speech_ended / asr_final / error）
+    """
+    await websocket.accept()
+    user_id = consume_voice_ticket(ticket)
+    if user_id is None:
+        await websocket.send_json({"type": "error", "error": "语音会话凭据无效或已过期，请重新点击语音"})
+        try:
+            await websocket.close(code=4401)
+        except Exception:  # noqa: BLE001
+            pass
+        return
+    if not voice_available():
+        await websocket.send_json({"type": "error", "error": "语音引擎未就绪：本地模型缺失，请先运行 scripts/fetch_voice_models.py"})
+        try:
+            await websocket.close(code=1011)
+        except Exception:  # noqa: BLE001
+            pass
+        return
+    await websocket.send_json({"type": "state", "state": "loading", "text": "正在加载本地语音引擎…"})
+    try:
+        await asyncio.to_thread(load_models)
+        session = await asyncio.to_thread(VoiceStreamSession)
+    except Exception as e:  # noqa: BLE001
+        logger.exception("voice: init failed")
+        await websocket.send_json({"type": "error", "error": f"语音引擎启动失败：{type(e).__name__}: {str(e)[:120]}"})
+        try:
+            await websocket.close(code=1011)
+        except Exception:  # noqa: BLE001
+            pass
+        return
+    await websocket.send_json({"type": "ready", "engine": "local-sherpa", "user_id": user_id})
+    try:
+        while True:
+            msg = await websocket.receive()
+            if msg.get("type") == "websocket.disconnect":
+                break
+            audio = msg.get("bytes")
+            if audio:
+                events = await asyncio.to_thread(session.feed_pcm16, audio)
+                for ev in events:
+                    await websocket.send_json(ev)
+                continue
+            text = msg.get("text")
+            if not text:
+                continue
+            try:
+                data = json.loads(text)
+            except Exception:  # noqa: BLE001
+                continue
+            mtype = data.get("type")
+            if mtype == "end":
+                break
+            if mtype == "mute":
+                await asyncio.to_thread(session.reset)
+                await websocket.send_json({"type": "state", "state": "muted"})
+            elif mtype == "unmute":
+                await asyncio.to_thread(session.reset)
+                await websocket.send_json({"type": "state", "state": "listening"})
+            elif mtype == "ping":
+                await websocket.send_json({"type": "pong"})
+    except WebSocketDisconnect:
+        pass
+    except Exception:  # noqa: BLE001
+        logger.exception("voice: ws error")
+    finally:
+        try:
+            await websocket.close()
+        except Exception:  # noqa: BLE001
+            pass
