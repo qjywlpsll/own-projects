@@ -30,6 +30,7 @@ from backend.db.session import get_db
 
 router = APIRouter()
 logger = logging.getLogger(__name__)
+voicelog = logging.getLogger("uvicorn.error")
 
 
 class ChatRequest(BaseModel):
@@ -133,6 +134,11 @@ async def voice_ws(websocket: WebSocket, ticket: str = ""):
             pass
         return
     await websocket.send_json({"type": "ready", "engine": "local-sherpa", "user_id": user_id})
+    frames_in = 0
+    bytes_in = 0
+    asr_count = 0
+    first_audio_logged = False
+    voicelog.info("voice: ws open user=%s", user_id)
     try:
         while True:
             msg = await websocket.receive()
@@ -140,8 +146,19 @@ async def voice_ws(websocket: WebSocket, ticket: str = ""):
                 break
             audio = msg.get("bytes")
             if audio:
+                frames_in += 1
+                bytes_in += len(audio)
+                if not first_audio_logged:
+                    first_audio_logged = True
+                    voicelog.info("voice: first audio frame user=%s bytes=%d", user_id, len(audio))
                 events = await asyncio.to_thread(session.feed_pcm16, audio)
                 for ev in events:
+                    etype = ev.get("type")
+                    if etype == "speech_started":
+                        voicelog.info("voice: speech_started user=%s", user_id)
+                    elif etype == "asr_final":
+                        asr_count += 1
+                        voicelog.info("voice: asr_final user=%s text=%r", user_id, str(ev.get("text", ""))[:80])
                     await websocket.send_json(ev)
                 continue
             text = msg.get("text")
@@ -160,6 +177,9 @@ async def voice_ws(websocket: WebSocket, ticket: str = ""):
             elif mtype == "unmute":
                 await asyncio.to_thread(session.reset)
                 await websocket.send_json({"type": "state", "state": "listening"})
+            elif mtype == "reset":
+                # 前端开始/结束 TTS 播报时清空服务端 VAD 缓冲（播报期间前端不上行音频，避免回声自触发）
+                await asyncio.to_thread(session.reset)
             elif mtype == "ping":
                 await websocket.send_json({"type": "pong"})
     except WebSocketDisconnect:
@@ -167,6 +187,7 @@ async def voice_ws(websocket: WebSocket, ticket: str = ""):
     except Exception:  # noqa: BLE001
         logger.exception("voice: ws error")
     finally:
+        voicelog.info("voice: ws closed user=%s frames=%d bytes=%d asr=%d", user_id, frames_in, bytes_in, asr_count)
         try:
             await websocket.close()
         except Exception:  # noqa: BLE001

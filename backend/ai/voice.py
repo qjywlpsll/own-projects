@@ -106,7 +106,7 @@ def _new_vad():
     cfg = sherpa_onnx.VadModelConfig()
     cfg.silero_vad.model = str(_paths()["silero_vad"])
     cfg.silero_vad.threshold = 0.5
-    cfg.silero_vad.min_silence_duration = 0.55
+    cfg.silero_vad.min_silence_duration = 0.65
     cfg.silero_vad.min_speech_duration = 0.25
     cfg.silero_vad.max_speech_duration = 25.0
     cfg.sample_rate = SAMPLE_RATE
